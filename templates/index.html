@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fashion Attribute Extraction Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #667eea;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            color: #999;
+            font-size: 0.9em;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .file-list {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 5px;
+            margin-bottom: 8px;
+        }
+
+        .file-name {
+            flex: 1;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .remove-file {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .remove-file:hover {
+            background: #ff3838;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .results-card {
+            grid-column: 1 / -1;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .json-display {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .json-display .key {
+            color: #9cdcfe;
+        }
+
+        .json-display .string {
+            color: #ce9178;
+        }
+
+        .json-display .number {
+            color: #b5cea8;
+        }
+
+        .json-display .boolean {
+            color: #569cd6;
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #c62828;
+        }
+
+        .success-message {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 4px solid #2e7d32;
+        }
+
+        .batch-results {
+            margin-top: 20px;
+        }
+
+        .batch-item {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .batch-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .batch-item-title {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .batch-item-status {
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: #c8e6c9;
+            color: #2e7d32;
+        }
+
+        .status-error {
+            background: #ffcdd2;
+            color: #c62828;
+        }
+
+        .api-info {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            color: white;
+            margin-top: 30px;
+        }
+
+        .api-info h3 {
+            margin-bottom: 15px;
+        }
+
+        .api-endpoint {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+
+        .copy-btn {
+            background: rgba(102, 126, 234, 0.8);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .copy-btn:hover {
+            background: rgba(102, 126, 234, 1);
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👗 Fashion Attribute Extraction Platform</h1>
+            <p>Extract structured attributes from fashion product images using AI</p>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>Upload Images</h2>
+                
+                <div class="mode-toggle">
+                    <button class="mode-btn active" id="singleModeBtn" onclick="setMode('single')">Single Image</button>
+                    <button class="mode-btn" id="batchModeBtn" onclick="setMode('batch')">Multiple Images</button>
+                </div>
+
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-text">Click to upload or drag and drop</div>
+                    <div class="upload-hint" id="uploadHint">PNG, JPG, JPEG, GIF, WEBP (Max 16MB)</div>
+                </div>
+
+                <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)">
+                <input type="file" id="fileInputBatch" accept="image/*" multiple onchange="handleFileSelect(event)">
+
+                <div class="file-list" id="fileList"></div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" id="extractBtn" onclick="extractAttributes()" disabled>Extract Attributes</button>
+                    <button class="btn btn-secondary" onclick="clearFiles()">Clear</button>
+                </div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Processing image(s)... Please wait</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Results</h2>
+                <div id="results"></div>
+            </div>
+        </div>
+
+        <div class="card results-card" id="resultsCard" style="display: none;">
+            <h2>Detailed Results</h2>
+            <div id="detailedResults"></div>
+        </div>
+
+        <div class="api-info">
+            <h3>🔌 API Integration</h3>
+            <p>Simple code snippets to integrate with your application:</p>
+            
+            <div style="margin-top: 25px;">
+                <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                    <div style="background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 20px; font-weight: 600;">1. Single Image</div>
+                    <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.2);"></div>
+                </div>
+                <div class="api-endpoint" style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 10px;">
+                    <div style="margin-bottom: 15px;">
+                        <strong style="color: #9cdcfe;">Endpoint:</strong> 
+                        <span id="singleUrl" style="font-family: 'Courier New', monospace; color: #ce9178; margin-left: 10px;"></span>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <strong style="color: #9cdcfe;">JavaScript:</strong>
+                    </div>
+                    <div style="position: relative;">
+                        <code style="display: block; padding: 15px; background: rgba(0,0,0,0.4); border-radius: 8px; font-size: 0.9em; overflow-x: auto; white-space: pre-wrap; font-family: 'Courier New', monospace; line-height: 1.6;" id="singleJS"></code>
+                        <button class="copy-btn" onclick="copyToClipboard('singleJS', this)" style="position: absolute; top: 10px; right: 10px;">📋 Copy</button>
+                    </div>
+                    <div style="margin-top: 15px; margin-bottom: 10px;">
+                        <strong style="color: #9cdcfe;">cURL:</strong>
+                    </div>
+                    <div style="position: relative;">
+                        <code style="display: block; padding: 15px; background: rgba(0,0,0,0.4); border-radius: 8px; font-size: 0.9em; overflow-x: auto; white-space: pre-wrap; font-family: 'Courier New', monospace; line-height: 1.6;" id="singleCurl"></code>
+                        <button class="copy-btn" onclick="copyToClipboard('singleCurl', this)" style="position: absolute; top: 10px; right: 10px;">📋 Copy</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-top: 30px;">
+                <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 15px;">
+                    <div style="background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 20px; font-weight: 600;">2. Multiple Images</div>
+                    <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.2);"></div>
+                </div>
+                <div class="api-endpoint" style="background: rgba(0,0,0,0.2); padding: 20px; border-radius: 10px;">
+                    <div style="margin-bottom: 15px;">
+                        <strong style="color: #9cdcfe;">Endpoint:</strong> 
+                        <span id="batchUrl" style="font-family: 'Courier New', monospace; color: #ce9178; margin-left: 10px;"></span>
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <strong style="color: #9cdcfe;">JavaScript:</strong>
+                    </div>
+                    <div style="position: relative;">
+                        <code style="display: block; padding: 15px; background: rgba(0,0,0,0.4); border-radius: 8px; font-size: 0.9em; overflow-x: auto; white-space: pre-wrap; font-family: 'Courier New', monospace; line-height: 1.6;" id="batchJS"></code>
+                        <button class="copy-btn" onclick="copyToClipboard('batchJS', this)" style="position: absolute; top: 10px; right: 10px;">📋 Copy</button>
+                    </div>
+                    <div style="margin-top: 15px; margin-bottom: 10px;">
+                        <strong style="color: #9cdcfe;">cURL:</strong>
+                    </div>
+                    <div style="position: relative;">
+                        <code style="display: block; padding: 15px; background: rgba(0,0,0,0.4); border-radius: 8px; font-size: 0.9em; overflow-x: auto; white-space: pre-wrap; font-family: 'Courier New', monospace; line-height: 1.6;" id="batchCurl"></code>
+                        <button class="copy-btn" onclick="copyToClipboard('batchCurl', this)" style="position: absolute; top: 10px; right: 10px;">📋 Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'single';
+        let selectedFiles = [];
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('singleModeBtn').classList.toggle('active', mode === 'single');
+            document.getElementById('batchModeBtn').classList.toggle('active', mode === 'batch');
+            document.getElementById('fileInput').style.display = mode === 'single' ? 'block' : 'none';
+            document.getElementById('fileInputBatch').style.display = mode === 'batch' ? 'block' : 'none';
+            clearFiles();
+        }
+
+        function handleFileSelect(event) {
+            const files = Array.from(event.target.files);
+            if (currentMode === 'single') {
+                selectedFiles = files.slice(0, 1);
+            } else {
+                selectedFiles = [...selectedFiles, ...files];
+            }
+            updateFileList();
+        }
+
+        function updateFileList() {
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+            
+            selectedFiles.forEach((file, index) => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                fileItem.innerHTML = `
+                    <span class="file-name">${file.name} (${formatFileSize(file.size)})</span>
+                    <button class="remove-file" onclick="removeFile(${index})">Remove</button>
+                `;
+                fileList.appendChild(fileItem);
+            });
+
+            document.getElementById('extractBtn').disabled = selectedFiles.length === 0;
+        }
+
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFileList();
+        }
+
+        function clearFiles() {
+            selectedFiles = [];
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileInputBatch').value = '';
+            updateFileList();
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('detailedResults').innerHTML = '';
+            document.getElementById('resultsCard').style.display = 'none';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Drag and drop functionality
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = Array.from(e.dataTransfer.files).filter(file => file.type.startsWith('image/'));
+            if (currentMode === 'single') {
+                selectedFiles = files.slice(0, 1);
+            } else {
+                selectedFiles = [...selectedFiles, ...files];
+            }
+            updateFileList();
+        });
+
+        async function extractAttributes() {
+            if (selectedFiles.length === 0) return;
+
+            const loading = document.getElementById('loading');
+            const resultsDiv = document.getElementById('results');
+            const detailedResultsDiv = document.getElementById('detailedResults');
+            const resultsCard = document.getElementById('resultsCard');
+
+            loading.classList.add('active');
+            resultsDiv.innerHTML = '';
+            detailedResultsDiv.innerHTML = '';
+            resultsCard.style.display = 'none';
+
+            try {
+                const formData = new FormData();
+                const endpoint = currentMode === 'single' ? '/api/extract' : '/api/extract-batch';
+
+                if (currentMode === 'single') {
+                    formData.append('image', selectedFiles[0]);
+                } else {
+                    selectedFiles.forEach(file => {
+                        formData.append('images', file);
+                    });
+                }
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                loading.classList.remove('active');
+
+                if (currentMode === 'single') {
+                    displaySingleResult(data, resultsDiv, detailedResultsDiv, resultsCard);
+                } else {
+                    displayBatchResults(data, resultsDiv, detailedResultsDiv, resultsCard);
+                }
+
+            } catch (error) {
+                loading.classList.remove('active');
+                resultsDiv.innerHTML = `
+                    <div class="error-message">
+                        <strong>Error:</strong> ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function displaySingleResult(data, resultsDiv, detailedResultsDiv, resultsCard) {
+            if (data.success) {
+                resultsDiv.innerHTML = `
+                    <div class="success-message">
+                        <strong>✓ Success!</strong> Attributes extracted successfully.
+                    </div>
+                `;
+                
+                const jsonStr = JSON.stringify(data.data, null, 2);
+                detailedResultsDiv.innerHTML = `
+                    <div class="json-display">${syntaxHighlight(jsonStr)}</div>
+                    <div style="margin-top: 15px;">
+                        <button class="btn btn-primary" onclick="downloadJSON(${JSON.stringify(data.data).replace(/"/g, '&quot;')}, '${selectedFiles[0].name}')">Download JSON</button>
+                    </div>
+                `;
+                resultsCard.style.display = 'block';
+            } else {
+                resultsDiv.innerHTML = `
+                    <div class="error-message">
+                        <strong>Error:</strong> ${data.error || 'Failed to extract attributes'}
+                    </div>
+                `;
+            }
+        }
+
+        function displayBatchResults(data, resultsDiv, detailedResultsDiv, resultsCard) {
+            if (data.success) {
+                resultsDiv.innerHTML = `
+                    <div class="success-message">
+                        <strong>✓ Batch Processing Complete!</strong><br>
+                        Processed: ${data.total} images | Successful: ${data.successful} | Failed: ${data.total - data.successful}
+                    </div>
+                `;
+
+                let batchHtml = '<div class="batch-results">';
+                data.results.forEach((result, index) => {
+                    const statusClass = result.success ? 'status-success' : 'status-error';
+                    const statusText = result.success ? 'Success' : 'Error';
+                    
+                    batchHtml += `
+                        <div class="batch-item">
+                            <div class="batch-item-header">
+                                <span class="batch-item-title">${result.filename}</span>
+                                <span class="batch-item-status ${statusClass}">${statusText}</span>
+                            </div>
+                            ${result.success ? `
+                                <div class="json-display" style="font-size: 0.8em; max-height: 200px;">${syntaxHighlight(JSON.stringify(result.data, null, 2))}</div>
+                                <button class="btn btn-primary" style="margin-top: 10px; padding: 8px 16px; font-size: 0.9em;" onclick="downloadJSON(${JSON.stringify(result.data).replace(/"/g, '&quot;')}, '${result.filename}')">Download JSON</button>
+                            ` : `
+                                <div class="error-message" style="margin-top: 10px;">
+                                    ${result.error || 'Unknown error'}
+                                </div>
+                            `}
+                        </div>
+                    `;
+                });
+                batchHtml += '</div>';
+                
+                detailedResultsDiv.innerHTML = batchHtml;
+                resultsCard.style.display = 'block';
+            } else {
+                resultsDiv.innerHTML = `
+                    <div class="error-message">
+                        <strong>Error:</strong> ${data.error || 'Failed to process batch'}
+                    </div>
+                `;
+            }
+        }
+
+        function syntaxHighlight(json) {
+            json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, function (match) {
+                let cls = 'number';
+                if (/^"/.test(match)) {
+                    if (/:$/.test(match)) {
+                        cls = 'key';
+                    } else {
+                        cls = 'string';
+                    }
+                } else if (/true|false/.test(match)) {
+                    cls = 'boolean';
+                } else if (/null/.test(match)) {
+                    cls = 'null';
+                }
+                return '<span class="' + cls + '">' + match + '</span>';
+            });
+        }
+
+        function downloadJSON(data, filename) {
+            const jsonStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename.replace(/\.[^/.]+$/, '') + '_attributes.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Update API endpoints with full URLs
+        function updateApiEndpoints() {
+            const baseUrl = window.location.origin;
+            
+            // Single Image Extraction
+            document.getElementById('singleUrl').textContent = `${baseUrl}/api/extract`;
+            document.getElementById('singleCurl').textContent = `curl -X POST ${baseUrl}/api/extract \\\n  -F "image=@path/to/dress.jpg"`;
+            document.getElementById('singleJS').textContent = `const formData = new FormData();\nformData.append('image', fileInput.files[0]);\n\nfetch('${baseUrl}/api/extract', {\n  method: 'POST',\n  body: formData\n})\n  .then(response => response.json())\n  .then(data => console.log(data));`;
+
+            // Batch Image Extraction
+            document.getElementById('batchUrl').textContent = `${baseUrl}/api/extract-batch`;
+            document.getElementById('batchCurl').textContent = `curl -X POST ${baseUrl}/api/extract-batch \\\n  -F "images=@dress1.jpg" \\\n  -F "images=@dress2.jpg" \\\n  -F "images=@dress3.jpg"`;
+            document.getElementById('batchJS').textContent = `const formData = new FormData();\nArray.from(fileInput.files).forEach(file => {\n  formData.append('images', file);\n});\n\nfetch('${baseUrl}/api/extract-batch', {\n  method: 'POST',\n  body: formData\n})\n  .then(response => response.json())\n  .then(data => console.log(data));`;
+        }
+
+        // Copy to clipboard function
+        function copyToClipboard(elementId, button) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent || element.innerText;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = button.textContent;
+                button.textContent = 'Copied!';
+                button.style.background = 'rgba(76, 175, 80, 0.3)';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.style.background = 'rgba(255, 255, 255, 0.2)';
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy to clipboard');
+            });
+        }
+
+        // Initialize API endpoints on page load
+        window.addEventListener('DOMContentLoaded', updateApiEndpoints);
+    </script>
+</body>
+</html>
+
